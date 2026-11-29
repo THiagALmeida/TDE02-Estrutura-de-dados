@@ -8,12 +8,12 @@ Cada registro é guardado uma vez e indexado em várias estruturas.
 
 | Consulta | Estrutura | Custo |
 |---|---|---|
-| Por id | tabela hash | O(1) médio |
-| Ordenada por valor | AVL, percurso em ordem | O(n) |
-| Por faixa de valor | AVL, poda por faixa | O(log n + k) |
-| Por outro critério (data) | vetor de ponteiros + merge sort | O(n log n) |
-| Pedidos de um dia | busca binária | O(log n) |
-| Proximidade e rota entre bairros | grafo + BFS | O(V + E) |
+| Por id | tabela hash | $O(1)$ médio |
+| Ordenada por valor | AVL, percurso em ordem | $O(n)$ |
+| Por faixa de valor | AVL, poda por faixa | $O(\log n + k)$ |
+| Por outro critério (data) | vetor de ponteiros + merge sort | $O(n \log n)$ |
+| Pedidos de um dia | busca binária | $O(\log n)$ |
+| Proximidade e rota entre bairros | grafo + BFS | $O(V + E)$ |
 
 ## 2. Núcleo genérico
 
@@ -36,22 +36,30 @@ Cada registro é guardado uma vez e indexado em várias estruturas.
 |---|---|---|
 | Colisões | encadeamento separado | a remoção não exige marcador de "apagado" |
 | Função | FNV-1a 64 bits ([fnv1a](src/hash.c#L25)) | a djb2 colide em chaves binárias ([RESULTADOS §3](RESULTADOS.md#3-djb2-x-fnv-1a)) |
-| Índice | `h & (capacidade − 1)` ([indice](src/hash.c#L37)) | capacidade potência de 2 |
-| Rehash | dobra quando α > 3/4 ([crescer](src/hash.c#L82)) | custo amortizado O(1) por inserção |
+| Índice | $h \mathbin{\&} (m - 1)$ ([indice](src/hash.c#L37)) | capacidade potência de 2 |
+| Rehash | dobra quando $\alpha > 3/4$ ([crescer](src/hash.c#L82)) | custo amortizado $O(1)$ por inserção |
 
-Comparações esperadas:
+Com $n$ registros em $m$ posições, a carga é $\alpha = n/m$ e as comparações esperadas são:
 
-| Busca | Comparações |
-|---|---|
-| sem sucesso | α |
-| com sucesso | 1 + α/2 |
+$$
+C_{\text{sem sucesso}} = \alpha \qquad\qquad C_{\text{com sucesso}} = 1 + \frac{\alpha}{2}
+$$
 
 ## 4. Árvore AVL
 
 [src/avl.c](src/avl.c)
 
-- **Balanceamento:** a altura fica guardada no nó, e o fator de balanço = altura(esq) − altura(dir) ∈ {−1, 0, 1}.
-- **Altura máxima:** ≤ 1,44·log2(n + 2).
+A altura fica guardada em cada nó, e todo nó mantém o fator de balanço
+
+$$
+b = h_{\text{esq}} - h_{\text{dir}} \in \{-1,\ 0,\ 1\}
+$$
+
+o que limita a altura da árvore a
+
+$$
+h < 1{,}44 \cdot \log_2(n + 2)
+$$
 
 | Caso | Correção ([balancear](src/avl.c#L54)) |
 |---|---|
@@ -84,8 +92,8 @@ Comparações esperadas:
 
 | Algoritmo | Melhor | Médio | Pior | Estável | Memória extra |
 |---|---|---|---|---|---|
-| merge sort ([L38](src/ordenacao.c#L38)) | n log n | n log n | n log n | sim | O(n) |
-| insertion sort ([L51](src/ordenacao.c#L51)) | n | n²/4 | n²/2 | sim | O(1) |
+| merge sort ([L38](src/ordenacao.c#L38)) | $n \log n$ | $n \log n$ | $n \log n$ | sim | $O(n)$ |
+| insertion sort ([L51](src/ordenacao.c#L51)) | $n$ | $n^2/4$ | $n^2/2$ | sim | $O(1)$ |
 
 - **O que é ordenado:** ponteiros, e não registros.
 - **Estabilidade:** no empate, a intercalação pega o elemento da esquerda.
@@ -97,11 +105,11 @@ Comparações esperadas:
 
 | Algoritmo | Requisito | Comparações |
 |---|---|---|
-| binária ([L4](src/busca.c#L4)) | vetor ordenado | ≤ ⌈log2 n⌉ |
-| linear ([L23](src/busca.c#L23)) | nenhum | n (ausente), n/2 médio (presente) |
+| binária ([L4](src/busca.c#L4)) | vetor ordenado | $\le \lceil \log_2 n \rceil$ |
+| linear ([L23](src/busca.c#L23)) | nenhum | $n$ (ausente), $n/2$ em média (presente) |
 
 - **Intervalo:** semiaberto [início, fim), sem underflow de `size_t`.
-- **Meio:** `inicio + (fim − inicio)/2`, sem overflow.
+- **Meio:** $\text{meio} = \text{início} + \lfloor (\text{fim} - \text{início}) / 2 \rfloor$, sem overflow.
 - **Pedidos de um dia:** a busca acha um pedido do dia e expande para os dois lados ([delivery_pedidos_do_dia](src/delivery.c#L86)).
 
 ## 8. Grafo
@@ -112,8 +120,8 @@ Comparações esperadas:
 
 | Representação | Memória | BFS |
 |---|---|---|
-| lista de adjacência (usada) | O(V + E) | O(V + E) |
-| matriz de adjacência | O(V²) | O(V²) |
+| lista de adjacência (usada) | $O(V + E)$ | $O(V + E)$ |
+| matriz de adjacência | $O(V^2)$ | $O(V^2)$ |
 
 - **BFS** ([grafo_bfs](src/grafo.c#L85)): dá o menor número de arestas e o vetor `pai`.
 - **Usos:** [delivery_pedidos_proximos](src/delivery.c#L133) e [delivery_rota](src/delivery.c#L149).
@@ -127,7 +135,7 @@ Comparações esperadas:
 |---|---|
 | valor em centavos (`int`) | sem erro de arredondamento do `float` |
 | data `AAAAMMDD` (`int`) | a ordem numérica é a ordem cronológica |
-| `(x > y) − (x < y)` | evita overflow de `x − y` |
+| `(x > y) - (x < y)` | evita overflow de `x - y` |
 | struct zerado antes de preencher | a chave é comparada byte a byte |
 | `fgets` + `strtol` | entrada inválida não trava o menu |
 
@@ -137,11 +145,11 @@ Comparações esperadas:
 
 | Módulo | Cobertura |
 |---|---|
-| hash | 5.000 inserções a partir de 8 posições, carga ≤ 3/4, repetidos, remoção |
-| AVL | 4.096 inserções crescentes, altura ≤ 18, remoções aleatórias com validação |
+| hash | 5.000 inserções a partir de 8 posições, carga $\le 3/4$, repetidos, remoção |
+| AVL | 4.096 inserções crescentes, altura $\le 18$, remoções aleatórias com validação |
 | coleção | cópia independente, alteração com mudança de ordem, exclusão sincronizada, faixa x contagem linear |
 | reuso | coleção com `Produto` de chave texto |
 | ordenação | merge = insertion, estabilidade, 2.000 valores com repetição |
-| busca | presente, ausente, vazio, ≤ ⌈log2 n⌉ comparações |
+| busca | presente, ausente, vazio, $\le \lceil \log_2 n \rceil$ comparações |
 | grafo | distâncias, caminho, vértice isolado, arestas inválidas |
 | datas | bissexto, dia e mês inválidos |
